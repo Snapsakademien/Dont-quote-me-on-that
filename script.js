@@ -88,19 +88,42 @@ firebase.auth().onAuthStateChanged(function(user) {
       return querySnapshot.docs.map(function(doc){ return doc.id; }).join(",");
   }
 
-  function renderQuotes(quotes){
-    var quoteHTML = quotes.map(function(quote){
-        var number = quote.number;
-        var label = number ? `<a class="link" href="#${number}">#${number}</a>` : "";
-        return `<div class="citat-box"${number ? ` id="${number}"` : ""}>
-        <div class="citat">${label}${quote.quote}</div>
-        <div class="person">
-            <i>-${quote.who}, ${new Intl.DateTimeFormat("sv-SE").format(quote.datetime.toDate())}</i>
-        </div>
-    </div>`;
-    });
+  // Builds one quote box. Everything from the database goes in through textContent,
+  // so a quote can never inject HTML or script into the page.
+  function createQuoteBox(quote){
+    var box = document.createElement("div");
+    box.className = "citat-box";
 
-    quotesEl.insertAdjacentHTML('beforeend', quoteHTML.join(''));
+    var text = document.createElement("div");
+    text.className = "citat";
+    var number = Number(quote.number);
+    if (Number.isInteger(number) && number > 0) {
+        box.id = String(number);
+        var link = document.createElement("a");
+        link.className = "link";
+        link.href = "#" + number;
+        link.textContent = "#" + number;
+        text.appendChild(link);
+    }
+    text.appendChild(document.createTextNode(quote.quote));
+
+    var person = document.createElement("div");
+    person.className = "person";
+    var who = document.createElement("i");
+    who.textContent = "-" + quote.who + ", " + new Intl.DateTimeFormat("sv-SE").format(quote.datetime.toDate());
+    person.appendChild(who);
+
+    box.appendChild(text);
+    box.appendChild(person);
+    return box;
+  }
+
+  function renderQuotes(quotes){
+    var fragment = document.createDocumentFragment();
+    quotes.forEach(function(quote){
+        fragment.appendChild(createQuoteBox(quote));
+    });
+    quotesEl.appendChild(fragment);
   }
 
   // Loads the next page. The first page (the newest quotes) is shown from the cache at once
